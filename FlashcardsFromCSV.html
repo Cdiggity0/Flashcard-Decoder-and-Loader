@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lab Flashcards (from CSV or built-in)</title>
+  <style>
+    button.delete-set-btn {
+      padding: 0 6px;
+      font-size: 0.75rem;
+      background: #fbe3e3;
+      color: #b22;
+      border: 1px solid #f0bcbc;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    button.delete-set-btn:hover {
+      background: #f5c9c9;
+    }
+
+    /* Set editor, etc. (light mode friendly) */
+    #set-editor {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #fafafa;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      color: #222;
+    }
+    #set-editor h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    #set-editor p {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      color: #555;
+    }
+    #close-set-editor-btn {
+      margin-top: 6px;
+      margin-bottom: 8px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      background: #f3f3f3;
+      cursor: pointer;
+    }
+    #close-set-editor-btn:hover {
+      background: #e9e9e9;
+    }
+    .set-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .set-editor-row {
+      display: grid;
+      grid-template-columns: 40px 1.1fr 1.1fr 1.2fr 1.4fr;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      background: #ffffff;
+      border-radius: 6px;
+      border: 1px solid #e3e3e3;
+    }
+    .set-editor-row label {
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: #444;
+    }
+    .set-editor-row input[type=text] {
+      width: 100%;
+      padding: 4px 6px;
+      background: #fff;
+      border: 1px solid #ccc;
+      color: #222;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+    .set-editor-row input[type=text]:focus {
+      outline: none;
+      border-color: #4a90e2;
+      box-shadow: 0 0 0 1px rgba(74,144,226,0.2);
+    }
+    .set-editor-card-index {
+      font-size: 0.8rem;
+      color: #999;
+    }
+    #set-editor button {
+      margin-top: 10px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      border: 1px solid #4a90e2;
+      background: #4a90e2;
+      color: #fff;
+      cursor: pointer;
+    }
+    #set-editor button:hover {
+      background: #3b7bcc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #f5f9ff, #e4ecf7);
+      color: #222;
+      position: relative;
+      transition: background 0.3s, color 0.3s;
+    }
+    body.focus-mode {
+      background: #0f172a;
+      color: #f5f5dc;
+    }
+    .card {
+      background: #ffffff;
+      padding: 24px 24px 20px;
+      border-radius: 14px;
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.16);
+      width: 520px;
+      max-width: 95vw;
+      position: relative;
+      transition: background 0.3s, box-shadow 0.3s, color 0.3s, width 0.3s, padding 0.3s;
+      text-align: center;
+    }
+    body.focus-mode .card {
+      background: transparent;
+      box-shadow: none;
+      width: 720px;
+      max-width: 90vw;
+      padding: 16px;
+    }
+    #flag-dot {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #b91c1c;
+      display: none;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+    #side-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+    .review-wrapper {
+      min-width: 90px;
+      height: 1em;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    #review-flag {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+
+    #text, #question {
+      margin: 16px 0 12px;
+      min-height: 40px;
+      font-size: 1.5rem;
+      font-weight: 500;
+    }
+    body.focus-mode #text,
+    body.focus-mode #question {
+      font-size: 2.3rem;
+      line-height: 1.3;
+    }
+    input[type=text],
+    textarea {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5f5;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.3s, color 0.3s;
+      font-family: inherit;
+      background: #fff;
+      width: 100%;
+    }
+    input[type=text]:focus,
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+    }
+    body.focus-mode input[type=text].answer-input {
+      background: transparent;
+      border-color: #475569;
+      color: #f5f5dc;
+      font-size: 1.3rem;
+      text-align: center;
+      border-radius: 999px;
+      margin-top: 18px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    #card-image {
+      max-width: 100%;
+      max-height: 220px;
+      display: none;
+      margin: 8px auto;
+      border-radius: 6px;
+    }
+
+    .controls {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s, box-shadow 0.15s, transform 0.05s;
+    }
+    button:hover {
+      background: #eff6ff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+    }
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+    .check,
+    .flip,
+    .save-set {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .check:hover,
+    .flip:hover,
+    .save-set:hover {
+      background: #1d4ed8;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: #4b5563;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #feedback {
+      margin-top: 10px;
+      min-height: 30px;
+      font-size: 0.9rem;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      color: #111827;
+      white-space: pre-wrap;
+    }
+    #typing-status {
+      margin-top: 8px;
+      min-height: 1.2em;
+      font-size: 0.9rem;
+    }
+    #typing-status.correct {
+      color: #16a34a;
+    }
+    #typing-status.incorrect {
+      color: #f97316;
+    }
+
+    #flip-area {
+      display: block;
+    }
+    #typing-area {
+      display: none;
+    }
+
+    .bottom-row {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #6b7280;
+      gap: 8px;
+    }
+
+    .sets-wrapper {
+      position: relative;
+    }
+    #sets-button {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      font-size: 0.8rem;
+    }
+    #sets-panel {
+      position: absolute;
+      right: 0;
+      top: 115%;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      padding: 8px 10px;
+      min-width: 190px;
+      border: 1px solid #e5e7eb;
+      display: none;
+      z-index: 10;
+    }
+    #sets-panel label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 2px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    #sets-panel input {
+      margin: 0;
+    }
+    .set-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .set-count {
+      min-width: 14px;
+      text-align: right;
+      color: #b91c1c;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .set-name {
+      color: #374151;
+    }
+
+    #create-view,
+    #stats-view {
+      display: none;
+    }
+    .create-header,
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #4b5563;
+      margin-bottom: 10px;
+    }
+    .create-body small {
+      display: block;
+      margin-bottom: 4px;
+      color: #6b7280;
+      font-size: 0.8rem;
+    }
+    .stats-body {
+      font-size: 0.85rem;
+      color: #374151;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .stats-label {
+      color: #6b7280;
+    }
+    .stats-value {
+      font-variant-numeric: tabular-nums;
+    }
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 0.8rem;
+    }
+    .stats-table th,
+    .stats-table td {
+      padding: 4px 6px;
+      text-align: right;
+    }
+    .stats-table th:first-child,
+    .stats-table td:first-child {
+      text-align: left;
+    }
+    .stats-table thead {
+      border-bottom: 1px solid #e5e7eb;
+      color: #6b7280;
+    }
+    .stats-table tbody tr:nth-child(odd) {
+      background: #f9fafb;
+    }
+    .num-seen {
+      color: #2563eb;
+    }
+    .num-review {
+      color: #b91c1c;
+    }
+    .num-unseen {
+      color: #6b7280;
+    }
+
+    #settings-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+      z-index: 30;
+    }
+    #settings-panel {
+      position: fixed;
+      top: 34px;
+      right: 10px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      border: 1px solid #e5e7eb;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      min-width: 200px;
+      display: none;
+      z-index: 40;
+    }
+    #settings-panel h4 {
+      margin: 0 0 6px;
+      font-size: 0.8rem;
+      color: #111827;
+    }
+    #settings-panel label {
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    body.focus-mode #settings-panel {
+      background: #020617;
+      color: #e5e7eb;
+      border-color: #1e293b;
+    }
+
+    body.focus-mode .top-row,
+    body.focus-mode #review-row,
+    body.focus-mode #bottom-row,
+    body.focus-mode #feedback,
+    body.focus-mode .controls {
+      display: none !important;
+    }
+    body.focus-mode #flip-area,
+    body.focus-mode #typing-area {
+      text-align: center;
+    }
+
+    #notes-btn {
+      margin-top: 6px;
+      font-size: 0.8rem;
+    }
+    #notes-panel {
+      display: none;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-size: 0.85rem;
+    }
+    #notes-text {
+      width: 100%;
+      min-height: 60px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 0.85rem;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <!-- SETTINGS TOGGLE PANEL off card -->
+  <button id="settings-toggle">Settings</button>
+  <div id="settings-panel">
+    <h4>Interface</h4>
+    <label>
+      <span>Show Stats</span>
+      <input type="checkbox" id="set-show-stats" checked>
+    </label>
+    <label>
+      <span>Show Reset</span>
+      <input type="checkbox" id="set-show-reset" checked>
+    </label>
+    <label>
+      <span>Show Create sets</span>
+      <input type="checkbox" id="set-show-create" checked>
+    </label>
+    <label>
+      <span>Show review controls</span>
+      <input type="checkbox" id="set-show-review-row" checked>
+    </label>
+    <label>
+      <span>Show bottom controls</span>
+      <input type="checkbox" id="set-show-bottom-row" checked>
+    </label>
+    <label class="settings-row">
+      <span>Show notes</span>
+      <input type="checkbox" id="set-show-notes" checked>
+    </label>
+    <label>
+      <span>Focus mode</span>
+      <input type="checkbox" id="set-focus-mode">
+    </label>
+    <label>
+      <span>Hide pictures</span>
+      <input type="checkbox" id="hide-images-checkbox">
+    </label>
+  </div>
+
+  <div class="card">
+    <div id="flag-dot"></div>
+
+    <!-- CARD VIEW -->
+    <div id="card-view">
+      <div class="top-row">
+        <div id="side-label">Question</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="review-wrapper">
+            <span id="review-flag"></span>
+          </div>
+          <div>
+            <button id="stats-btn">Stats</button>
+            <button id="reset-btn">Reset</button>
+            <button id="create-sets-btn">Create sets</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flip mode -->
+      <div id="flip-area">
+        <div id="text"></div>
+        <img id="card-image">
+        <div class="controls">
+          <button id="prev">Prev</button>
+          <button id="flip" class="flip">Show answer</button>
+          <button id="next">Next</button>
+        </div>
+      </div>
+
+      <!-- Typing mode -->
+      <div id="typing-area">
+        <div id="question"></div>
+        <input id="answer-input" type="text" class="answer-input" placeholder="Type the Latin name">
+        <div id="typing-status"></div>
+        <div class="controls">
+          <button id="check" class="check">Check</button>
+        </div>
+        <div id="feedback"></div>
+        <div class="controls">
+          <button id="prev-typing">Prev</button>
+          <button id="next-typing">Next</button>
+        </div>
+      </div>
+
+      <div id="feedback"></div>
+
+      <div class="controls" id="review-row">
+        <button id="toggle-review">Toggle review</button>
+        <label>
+          <input type="checkbox" id="only-review">
+          Show only review cards
+        </label>
+      </div>
+
+      <div class="bottom-row" id="bottom-row">
+        <button id="toggle-order">Original</button>
+        <div class="sets-wrapper">
+          <button id="sets-button">Sets</button>
+          <div id="sets-panel"></div>
+        </div>
+        <button id="front-toggle">Common</button>
+        <button id="toggle-mode">Typing mode</button>
+      </div>
+
+      <!-- Notes toggle -->
+      <div style="margin-top:8px;text-align:left;font-size:0.85rem;">
+        <button id="notes-btn">Notes</button>
+      </div>
+      <div id="notes-panel">
+        <textarea id="notes-text"></textarea>
+      </div>
+    </div>
+
+    <!-- CREATE-SETS VIEW -->
+    <div id="create-view">
+      <div class="create-header">
+        <div>Create your own set</div>
+        <button id="back-to-cards">Back to cards</button>
+      </div>
+      <div class="create-body">
+        <small>Set name</small>
+        <input id="new-set-name" type="text" placeholder="e.g. Lab 4 shrubs">
+        <small style="margin-top:10px;">Cards (one per line) Common - Latin</small>
+        <textarea id="new-set-text" placeholder="Red Maple - Acer rubrum&#10;Blackgum - Nyssa sylvatica"></textarea>
+      </div>
+      <div class="controls">
+        <button id="save-set" class="save-set">Save set</button>
+      </div>
+      <div id="create-feedback" style="margin-top:6px;font-size:0.8rem;color:#6b7280;"></div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div id="stats-view">
+      <div class="stats-header">
+        <div>Stats</div>
+        <button id="back-from-stats">Back</button>
+      </div>
+      <div class="stats-body">
+        <div class="stats-row">
+          <span class="stats-label">Time this session</span>
+          <span class="stats-value" id="stats-time">00:00</span>
+        </div>
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Set</th>
+              <th>Seen</th>
+              <th>Review</th>
+              <th>Unseen</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="stats-sets"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="set-editor" style="display:none;"></div>
+  </div>
+
+  <script>
+    // ---------------- DATA: URL or built-in ----------------
+
+    function getIncomingSetsFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('cards');
+      if (!raw) return null;
+      try {
+        const data = JSON.parse(raw);
+        if (!data || !data.sets) return null;
+        return data.sets;
+      } catch (e) {
+        console.warn('Failed to parse cards param', e);
+        return null;
+      }
+    }
+
+    const incomingSets = getIncomingSetsFromURL();
+
+    const baseSets = incomingSets || {
+      lab1: [
+        { q: "Tree Of Heaven", a: "Ailanthus altissima", img: "https://extension.umd.edu/sites/extension.umd.edu/files/styles/optimized/public/2021-01/tree-of-heaven.jpg?itok=F4y3uRyT", review: false },
+        { q: "Mimosa", a: "Albizia julibrissin", img: "https://cdn.shopify.com/s/files/1/0062/8532/8445/products/ColdHardyMimosa3.jpg?v=1694118503", review: false },
+        { q: "Porcelain Berry", a: "Ampelopsis brevipedunculata", img: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Ampelopsis-brevipedunculata.JPG", review: false },
+        { q: "Pawpaw", a: "Asimina triloba", img: "https://utianews.tennessee.edu/wp-content/uploads/sites/32/2025/01/IMG_9231.jpg", review: false },
+        { q: "Trumpetcreeper", a: "Campsis radicans", img: "https://www.gardenia.net/wp-content/uploads/2023/05/Campsis-Radicans-Trumpet-Vine-780x520.webp", review: false },
+        { q: "Spicebush", a: "Lindera benzoin", img: "https://gardeninacity.com/wp-content/uploads/2012/08/dsc_0011.jpg", review: false },
+        { q: "Sweetgum", a: "Liquidambar styraciflua", img: "https://nursery.dnr.maryland.gov/vvspfiles/photos/SWEETGUM-2T.jpg", review: false },
+        { q: "Tuliptree", a: "Liriodendron tulipifera", img: "https://nursery.dnr.maryland.gov/vvspfiles/photos/SWEETGUM-2T.jpg", review: false },
+        { q: "Sweetbay", a: "Magnolia virginiana", img: "https://cdn.mos.cms.futurecdn.net/VvsEMkUHMtvXeVkPnFF3oN-1024-80.jpg.webp", review: false },
+        { q: "Virginia Creeper", a: "Parthenocissus quinquefolia", img: "https://upload.wikimedia.org/wikipedia/commons/d/db/VirginiacreeperParthenocissusquinquifolia169.JPG", review: false },
+        { q: "Fragrant Sumac", a: "Rhus aromatica 'Grow-Low'", img: "https://mortonarb.org/app/uploads/2020/12/43490caobjectrepresentationsmedia36260large-1120x840-c-default.jpg", review: false },
+        { q: "Winged Sumac", a: "Rhus copallina", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkw8zStRDW91S8EHyAVbk5I-32yTNx8LV9gs", review: false },
+        { q: "Staghorn Sumac", a: "Rhus typhina", img: "https://hammarlundnursery.com/cdn/shop/files/Rhus_typhina_Staghorn20Sumac-01-0719-0-t-m_408x.jpg?v=1698348905", review: false },
+        { q: "Sassafras", a: "Sassafras albidum", img: "https://www.gardenia.net/wp-content/uploads/2023/04/B6KBckDhqw6FG7DO5xI1fkO8PzGlSqLZB0Ox71mx-780x520.webp", review: false },
+        { q: "Poison Ivy", a: "Toxicodendron radicans", img: "https://www.poison.org/-/media/images/istock-1325090480-modified-beb5f174-9c3e-407e-897d-92ab3dbd89ae.jpg", review: false }
+      ],
+      lab2: [
+        { q: "Glossy Abelia", a: "Abelia xgrandiflora", img: "https://upload.wikimedia.org/wikipedia/commons/f/f0/Abeliaflowers.jpg", review: false },
+        { q: "Japanese Barberry", a: "Berberis thunbergii", img: "https://www.balkep.org/uploads/9/0/7/9/90790796/678berberis-thunbergii_orig.jpg", review: false },
+        { q: "Crimson Japanese Barberry", a: "Berberis thunbergii var. atropurpurea", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYjfPZH4HZqB-hNnmfDKmn7q3JO-vhmSGQs", review: false },
+        { q: "River Birch", a: "Betula nigra", img: "https://www.flickr.com/photos/treegrow/30626009420", review: false },
+        { q: "Northern Catalpa", a: "Catalpa speciosa", img: "https://landscapeplants.oregonstate.edu/sites/plantid7/files/plantimage/casp3_26_A0.jpg", review: false },
+        { q: "Crapemyrtle", a: "Lagerstroemia indica", img: "https://i.etsystatic.com/9817393/r/il/88/ce/0b6925152023/il_570xN.6925152023_qzwf.jpg", review: false },
+        { q: "Natchez Crapemyrtle", a: "Lagerstroemia x 'Natchez'", img: "https://patuxentnursery.com/wp-content/uploads/2025/03/Natchez-Crape-Myrtle.jpg", review: false },
+        { q: "Empress Tree", a: "Paulownia tomentosa", img: "https://www.nwcb.wa.gov/images/weeds/empress-tree/fullsize/Empresstree1.jpg", review: false },
+        { q: "Arrowwood Viburnum", a: "Viburnum dentatum", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRksuE9JRrMr5DvxgqVo9tbxiHzrXqeDBzzAs", review: false },
+        { q: "Linden Viburnum", a: "Viburnum dilatatum", img: "https://orleansconservationtrust.org/wp-content/uploads/image-128.jpeg", review: false },
+        { q: "Cranberrybush Viburnum", a: "Viburnum opulus", img: "https://imgproxy.infoflora.ch/ECnS1UmtISpIXbkVIKuTGQrs?fit=1000%2C800&g=ce&aHR0cHM6Ly9pbWFnZS5pbmZvZmxvcmEuY2gvZmlsZXMvSm9lbGxlTWFnbmluR29uemUvMTk3NCBWaWJ1cm51bSBvcHVsdXMgIDU5OTkuanBn.jpg", review: false },
+        { q: "Chastetree", a: "Vitex agnus-castus", img: "https://firsteditionsplants.com/wp-content/uploads/2024/01/Vitex_QueenBee-003-13807-1024x576.jpg", review: false }
+      ],
+      lab3: [
+        { q: "Fringe Tree", a: "Chionanthus virginicus", img: "https://tidewatertrees.com/wp-content/uploads/2021/04/White-Fringe-Tree-Flower.jpg", review: false },
+        { q: "Summersweet", a: "Clethra alnifolia", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSh3-dEEdkTeWhfeXxlz4V4tgNSYUefLyBQ2As", review: false },
+        { q: "Smokebush", a: "Cotinus coggygria", img: "https://apps.rhs.org.uk/plantselectorimages/detail/blwa00262.jpg", review: false },
+        { q: "Persimmon", a: "Diospyros virginiana", img: "https://www.gardenia.net/wp-content/uploads/2025/08/ChatGPT-Image-Aug-20-2025-03_34_30-PM.jpg", review: false },
+        { q: "Dwarf Fothergilla", a: "Fothergilla gardenii", img: "https://www.gardenia.net/wp-content/uploads/2023/04/5n3I0jfbwYBg0ODRenBC8xEjX007nvE5VgEzsNiY-780x520.webp", review: false },
+        { q: "Common Witchhazel", a: "Hamamelis virginiana", img: "https://i0.wp.com/howsweetgarden.com/wp-content/uploads/2024/04/shutterstock_593157710-scaled-e1653152556938.jpg?fit=1600%2C1067&ssl=1", review: false },
+        { q: "Climbing Hydrangea", a: "Hydrangea anomala ssp. petiolaris", img: "https://mandysnursery.com/cdn/shop/files/Screen_Shot_2025-04-28_at_2.43.34_PM.png?v=1745866006", review: false },
+        { q: "White Dome Smooth Hydrangea", a: "Hydrangea arborescens 'Dardom'", img: "https://i0.wp.com/howsweetgarden.com/wp-content/uploads/2024/04/shutterstock_593157710-scaled-e1653152556938.jpg?fit=1600%2C1067&ssl=1", review: false },
+        { q: "Bigleaf Hydrangea", a: "Hydrangea macrophylla", img: "https://www.gardenia.net/wp-content/uploads/2021/01/shutterstock_1724560372-1.jpg", review: false },
+        { q: "Oakleaf Hydrangea", a: "Hydrangea quercifolia", img: "https://www.provenwinners.com/sites/provenwinners.com/files/imagecache/low-resolution/ifa_upload/provenwinners/hydrangea_gatsby_gal.jpg", review: false },
+        { q: "Virginia Sweetspire", a: "Itea virginica", img: "https://www.longislandnatives.com/wp-content/uploads/2020/11/image-183.jpeg", review: false },
+        { q: "Anthony Waterer Spirea", a: "Spiraea xbumalda 'Anthony Waterer'", img: "", review: false }
+      ],
+      lab4: [
+        { q: "Katsura Tree", a: "Cercidiphyllum japonicum", img: "", review: false },
+        { q: "American Beech", a: "Fagus grandifolia", img: "", review: false },
+        { q: "European Beech", a: "Fagus sylvatica", img: "", review: false },
+        { q: "Common Fig", a: "Ficus carica", img: "", review: false },
+        { q: "Black Walnut", a: "Juglans nigra", img: "", review: false },
+        { q: "Dawn Redwood", a: "Metasequoia glyptostroboides", img: "", review: false },
+        { q: "Black Gum", a: "Nyssa sylvatica", img: "", review: false },
+        { q: "Sourwood", a: "Oxydendrum arboreum", img: "", review: false },
+        { q: "Black Cherry", a: "Prunus serotina", img: "", review: false },
+        { q: "Baldcypress", a: "Taxodium distichum var. distichum", img: "", review: false },
+        { q: "Pondcypress", a: "Taxodium distichum var. imbricaria", img: "", review: false }
+      ]
+    };
+
+    let allSets = JSON.parse(JSON.stringify(baseSets));
+    let cards = [];
+    let index = 0;
+    let showingAnswer = false;
+    let mode = 'flip';
+    let orderMode = 'original';
+    let order = [];
+    let orderPos = 0;
+    let front = 'common';
+    let lastCheckWasCorrect = false;
+
+    const reviewMapGlobal = new Map();
+    const seenGlobal = new Map();
+    const reviewCounts = {};
+    const setSelected = {};
+    const notesMap = new Map();
+
+    const STORAGEKEY = 'flashstatev2';
+    const SETTINGSKEY = 'flashsettingsv4';
+
+    // ---------------- DOM ----------------
+    const settingsToggle = document.getElementById('settings-toggle');
+    const settingsPanel = document.getElementById('settings-panel');
+    const setShowStats = document.getElementById('set-show-stats');
+    const setShowReset = document.getElementById('set-show-reset');
+    const setShowCreate = document.getElementById('set-show-create');
+    const setShowReviewRow = document.getElementById('set-show-review-row');
+    const setShowBottomRow = document.getElementById('set-show-bottom-row');
+    const setShowNotes = document.getElementById('set-show-notes');
+    const setFocusMode = document.getElementById('set-focus-mode');
+    const hideImagesCheckbox = document.getElementById('hide-images-checkbox');
+    let showImages = true;
+
+    hideImagesCheckbox.addEventListener('change', () => {
+      showImages = !hideImagesCheckbox.checked;
+      showCard();
+    });
+
+    const statsBtn = document.getElementById('stats-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const createSetsBtn = document.getElementById('create-sets-btn');
+    const reviewRow = document.getElementById('review-row');
+    const bottomRow = document.getElementById('bottom-row');
+    const flagDot = document.getElementById('flag-dot');
+
+    const cardView = document.getElementById('card-view');
+    const createView = document.getElementById('create-view');
+    const statsView = document.getElementById('stats-view');
+    const statsBtnEl = document.getElementById('stats-btn');
+    const resetBtnEl = document.getElementById('reset-btn');
+    const backToCardsBtn = document.getElementById('back-to-cards');
+    const backFromStatsBtn = document.getElementById('back-from-stats');
+    const statsSetsEl = document.getElementById('stats-sets');
+
+    const newSetNameInput = document.getElementById('new-set-name');
+    const newSetTextArea = document.getElementById('new-set-text');
+    const saveSetBtn = document.getElementById('save-set');
+    const createFeedback = document.getElementById('create-feedback');
+
+    const reviewFlagEl = document.getElementById('review-flag');
+    const toggleReviewBtn = document.getElementById('toggle-review');
+    const onlyReviewCheckbox = document.getElementById('only-review');
+    const toggleModeBtn = document.getElementById('toggle-mode');
+    const toggleOrderBtn = document.getElementById('toggle-order');
+    const frontToggleBtn = document.getElementById('front-toggle');
+
+    const sideLabel = document.getElementById('side-label');
+    const flipArea = document.getElementById('flip-area');
+    const textEl = document.getElementById('text');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const flipBtn = document.getElementById('flip');
+
+    const typingArea = document.getElementById('typing-area');
+    const questionEl = document.getElementById('question');
+    const answerInput = document.getElementById('answer-input');
+    const cardImageEl = document.getElementById('card-image');
+
+    const checkBtn = document.getElementById('check');
+    const feedbackEl = document.getElementById('feedback');
+    const typingStatusEl = document.getElementById('typing-status');
+    const prevTypingBtn = document.getElementById('prev-typing');
+    const nextTypingBtn = document.getElementById('next-typing');
+
+    const setsButton = document.getElementById('sets-button');
+    const setsPanel = document.getElementById('sets-panel');
+
+    const notesBtn = document.getElementById('notes-btn');
+    const notesPanel = document.getElementById('notes-panel');
+    const notesText = document.getElementById('notes-text');
+    let notesVisible = false;
+
+    const statsTimeEl = document.getElementById('stats-time');
+    const sessionStart = Date.now();
+    setInterval(() => {
+      const sec = Math.floor((Date.now() - sessionStart) / 1000);
+      const m = String(Math.floor(sec / 60)).padStart(2,'0');
+      const s = String(sec % 60).padStart(2,'0');
+      statsTimeEl.textContent = `${m}:${s}`;
+    }, 1000);
+
+    // ---------------- SETTINGS ----------------
+    function applySettings(settings) {
+      document.body.classList.toggle('focus-mode', !!settings.focusMode);
+      statsBtn.style.display = settings.showStats ? '' : 'none';
+      resetBtn.style.display = settings.showReset ? '' : 'none';
+      createSetsBtn.style.display = settings.showCreate ? '' : 'none';
+      reviewRow.style.display = settings.showReviewRow ? 'flex' : 'none';
+      bottomRow.style.display = settings.showBottomRow ? 'flex' : 'none';
+
+      notesBtn.style.display = settings.showNotes ? '' : 'none';
+      if (!settings.showNotes) {
+        notesPanel.style.display = 'none';
+      } else {
+        notesPanel.style.display = notesVisible ? 'block' : 'none';
+      }
+
+      setShowStats.checked = settings.showStats;
+      setShowReset.checked = settings.showReset;
+      setShowCreate.checked = settings.showCreate;
+      setShowReviewRow.checked = settings.showReviewRow;
+      setShowBottomRow.checked = settings.showBottomRow;
+      setShowNotes.checked = settings.showNotes;
+      setFocusMode.checked = !!settings.focusMode;
+    }
+
+    function loadSettings() {
+      const raw = localStorage.getItem(SETTINGSKEY);
+      let settings = {
+        showStats: true,
+        showReset: true,
+        showCreate: true,
+        showReviewRow: true,
+        showBottomRow: true,
+        showNotes: true,
+        focusMode: false
+      };
+      if (raw) {
+        try {
+          const data = JSON.parse(raw);
+          settings = Object.assign(settings, data);
+        } catch {}
+      }
+      applySettings(settings);
+      return settings;
+    }
+
+    function currentSettings() {
+      return {
+        showStats: setShowStats.checked,
+        showReset: setShowReset.checked,
+        showCreate: setShowCreate.checked,
+        showReviewRow: setShowReviewRow.checked,
+        showBottomRow: setShowBottomRow.checked,
+        showNotes: setShowNotes.checked,
+        focusMode: setFocusMode.checked
+      };
+    }
+
+    function saveSettings() {
+      const settings = currentSettings();
+      applySettings(settings);
+      localStorage.setItem(SETTINGSKEY, JSON.stringify(settings));
+    }
+
+    settingsToggle.onclick = (e) => {
+      e.stopPropagation();
+      const visible = settingsPanel.style.display === 'block';
+      settingsPanel.style.display = visible ? 'none' : 'block';
+    };
+    document.addEventListener('click', (e) => {
+      if (!settingsPanel.contains(e.target) && e.target !== settingsToggle) {
+        settingsPanel.style.display = 'none';
+      }
+    });
+
+    setShowStats.onchange = saveSettings;
+    setShowReset.onchange = saveSettings;
+    setShowCreate.onchange = saveSettings;
+    setShowReviewRow.onchange = saveSettings;
+    setShowBottomRow.onchange = saveSettings;
+    setShowNotes.onchange = saveSettings;
+    setFocusMode.onchange = saveSettings;
+
+    // ---------------- PERSISTENCE ----------------
+    function saveState() {
+      const data = {
+        review: {},
+        seen: {},
+        customSets: {},
+        selectedSets: setSelected,
+        notes: {}
+      };
+      for (const [k, v] of reviewMapGlobal.entries()) {
+        if (v) data.review[k] = true;
+      }
+      for (const [k, v] of seenGlobal.entries()) {
+        if (v) data.seen[k] = true;
+      }
+      for (const key of Object.keys(allSets)) {
+        if (!baseSets[key]) {
+          data.customSets[key] = allSets[key];
+        }
+      }
+      for (const [k, v] of notesMap.entries()) {
+        if (v && v.trim()) {
+          data.notes[k] = v;
+        }
+      }
+      localStorage.setItem(STORAGEKEY, JSON.stringify(data));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGEKEY);
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data.review) {
+          for (const k in data.review) {
+            if (data.review[k]) reviewMapGlobal.set(k, true);
+          }
+        }
+        if (data.seen) {
+          for (const k in data.seen) {
+            if (data.seen[k]) seenGlobal.set(k, true);
+          }
+        }
+        if (data.customSets) {
+          for (const key in data.customSets) {
+            allSets[key] = data.customSets[key];
+          }
+        }
+        if (data.selectedSets) {
+          Object.assign(setSelected, data.selectedSets);
+        }
+        if (data.notes) {
+          for (const k in data.notes) {
+            notesMap.set(k, data.notes[k]);
+          }
+        }
+      } catch {}
+    }
+
+    function deleteSet(setKey) {
+      delete allSets[setKey];
+      delete setSelected[setKey];
+      for (const [cardId] of reviewMapGlobal.entries()) {
+        if (cardId.startsWith(setKey + '||')) reviewMapGlobal.delete(cardId);
+      }
+      for (const [cardId] of seenGlobal.entries()) {
+        if (cardId.startsWith(setKey + '||')) seenGlobal.delete(cardId);
+      }
+      for (const [cardId] of notesMap.entries()) {
+        if (cardId.startsWith(setKey + '||')) notesMap.delete(cardId);
+      }
+      rebuildSetsPanel();
+      rebuildActiveCards();
+      saveState();
+    }
+
+    function resetState() {
+      reviewMapGlobal.clear();
+      seenGlobal.clear();
+      rebuildSetsPanel();
+      rebuildActiveCards();
+      saveState();
+    }
+
+    // ---------------- HELPERS ----------------
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function normalize(str) {
+      return (str || '').toLowerCase().trim();
+    }
+
+    function italichtml(html) {
+      return '<em>' + html + '</em>';
+    }
+
+    function cardKey(card) {
+      return card.q + '||' + card.a;
+    }
+
+    function computeReviewCounts() {
+      for (const setKey of Object.keys(allSets)) {
+        let count = 0;
+        for (const card of allSets[setKey]) {
+          if (reviewMapGlobal.get(cardKey(card))) count++;
+        }
+        reviewCounts[setKey] = count;
+      }
+    }
+
+    function rebuildSetsPanel() {
+      computeReviewCounts();
+      setsPanel.innerHTML = '';
+      Object.keys(allSets).forEach(key => {
+        const label = document.createElement('label');
+        const mainSpan = document.createElement('span');
+        mainSpan.className = 'set-main';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = key;
+        if (!setSelected.hasOwnProperty(key)) setSelected[key] = true;
+        cb.checked = !!setSelected[key];
+        cb.addEventListener('change', () => {
+          setSelected[key] = cb.checked;
+          saveState();
+          rebuildActiveCards();
+        });
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'set-name';
+        nameSpan.textContent = key;
+
+        mainSpan.appendChild(cb);
+        mainSpan.appendChild(nameSpan);
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'set-count';
+        const count = reviewCounts[key] || 0;
+        countSpan.textContent = count > 0 ? count : '';
+
+        label.appendChild(mainSpan);
+        label.appendChild(countSpan);
+        setsPanel.appendChild(label);
+      });
+    }
+
+    function rebuildOrder() {
+      if (!cards.length) {
+        order = [];
+        orderPos = 0;
+        return;
+      }
+      if (onlyReviewCheckbox.checked) {
+        const arr = [];
+        cards.forEach((c, i) => {
+          if (c.review) arr.push(i);
+        });
+        order = arr;
+        orderPos = 0;
+      } else if (orderMode === 'random') {
+        order = cards.map((_, i) => i);
+        shuffle(order);
+        orderPos = 0;
+      } else {
+        order = [];
+        orderPos = 0;
+      }
+    }
+
+    function currentIndex() {
+      if (!cards.length) return 0;
+      if (orderMode === 'random' || onlyReviewCheckbox.checked) {
+        if (!order.length) return 0;
+        return order[orderPos];
+      }
+      return index;
+    }
+
+    function step(stepBy) {
+      if (!cards.length) return;
+      if (orderMode === 'random' || onlyReviewCheckbox.checked) {
+        if (!order.length) return;
+        const len = order.length;
+        orderPos = (orderPos + stepBy + len) % len;
+      } else {
+        const len = cards.length;
+        let tries = 0;
+        do {
+          index = (index + stepBy + len) % len;
+          if (!onlyReviewCheckbox.checked || cards[index].review) break;
+          tries++;
+        } while (tries < len);
+      }
+      showingAnswer = false;
+      showCard();
+    }
+
+    function applyReviewMapToCards() {
+      cards.forEach(c => {
+        c.review = !!reviewMapGlobal.get(cardKey(c));
+      });
+    }
+
+    function rebuildActiveCards() {
+      const selectedKeys = Object.keys(allSets).filter(k => setSelected[k]);
+      cards = [];
+      for (const key of selectedKeys) {
+        const src = allSets[key];
+        src.forEach(c => cards.push(Object.assign({ setKey: key }, c)));
+      }
+      applyReviewMapToCards();
+      index = 0;
+      rebuildOrder();
+      showCard();
+    }
+
+    function markSeen(card) {
+      const k = cardKey(card);
+      if (!seenGlobal.get(k)) {
+        seenGlobal.set(k, true);
+        saveState();
+      }
+    }
+
+    function updateFlagMarker(card) {
+      const flagged = card && card.review;
+      flagDot.style.display = flagged ? 'block' : 'none';
+    }
+
+    function saveCurrentCardNotes() {
+      if (!cards.length) return;
+      const i = currentIndex();
+      const card = cards[i];
+      const key = cardKey(card);
+      const value = notesText.value;
+      if (value && value.trim()) {
+        notesMap.set(key, value);
+      } else {
+        notesMap.delete(key);
+      }
+      saveState();
+    }
+
+    function showCard() {
+      if (!cards.length) {
+        if (onlyReviewCheckbox.checked && (orderMode === 'random' || order.length === 0)) {
+          sideLabel.textContent = 'No cards';
+          textEl.innerHTML = onlyReviewCheckbox.checked
+            ? 'No cards marked for review in selected sets. Turn on at least one set.'
+            : 'No cards available.';
+          questionEl.textContent = '';
+          reviewFlagEl.textContent = '';
+          typingStatusEl.textContent = '';
+          typingStatusEl.className = '';
+          feedbackEl.innerHTML = '';
+          notesText.value = '';
+          updateFlagMarker(null);
+          if (cardImageEl) cardImageEl.style.display = 'none';
+          return;
+        }
+        sideLabel.textContent = 'No cards';
+        textEl.innerHTML = 'No cards available.';
+        questionEl.textContent = '';
+        reviewFlagEl.textContent = '';
+        typingStatusEl.textContent = '';
+        typingStatusEl.className = '';
+        feedbackEl.innerHTML = '';
+        notesText.value = '';
+        updateFlagMarker(null);
+        if (cardImageEl) cardImageEl.style.display = 'none';
+        return;
+      }
+
+      const i = currentIndex();
+      const card = cards[i];
+      markSeen(card);
+
+      reviewFlagEl.textContent = card.review ? 'Needs review' : '';
+      updateFlagMarker(card);
+
+      const key = cardKey(card);
+      const cardNotes = notesMap.get(key) || '';
+      notesText.value = cardNotes;
+
+      if (cardImageEl) {
+        if (card.img && showImages) {
+          cardImageEl.src = card.img;
+          cardImageEl.style.display = 'block';
+        } else {
+          cardImageEl.style.display = 'none';
+        }
+      }
+
+      if (mode === 'flip') {
+        sideLabel.textContent = showingAnswer ? 'Answer' : 'Question';
+        if (front === 'common') {
+          textEl.innerHTML = showingAnswer ? italichtml(card.a) : card.q;
+        } else {
+          textEl.innerHTML = showingAnswer ? card.q : italichtml(card.a);
+        }
+        flipBtn.textContent = showingAnswer ? 'Show question' : 'Show answer';
+      } else {
+        sideLabel.textContent = 'Question';
+        if (front === 'common') {
+          questionEl.textContent = card.q;
+          answerInput.placeholder = 'Type the Latin name';
+        } else {
+          questionEl.innerHTML = italichtml(card.a);
+          answerInput.placeholder = 'Type the common name';
+        }
+        answerInput.value = '';
+        feedbackEl.innerHTML = '';
+        typingStatusEl.textContent = '';
+        typingStatusEl.className = '';
+        lastCheckWasCorrect = false;
+        answerInput.focus();
+      }
+
+      const settingsRaw = localStorage.getItem(SETTINGSKEY);
+      let showNotes = true;
+      if (settingsRaw) {
+        try {
+          const s = JSON.parse(settingsRaw);
+          if (typeof s.showNotes === 'boolean') showNotes = s.showNotes;
+        } catch {}
+      }
+      if (showNotes && notesVisible) {
+        notesPanel.style.display = 'block';
+      } else {
+        notesPanel.style.display = 'none';
+      }
+    }
+
+    function setModeLocal(newMode) {
+      mode = newMode;
+      if (mode === 'flip') {
+        flipArea.style.display = 'block';
+        typingArea.style.display = 'none';
+        toggleModeBtn.textContent = 'Typing mode';
+      } else {
+        flipArea.style.display = 'none';
+        typingArea.style.display = 'block';
+        toggleModeBtn.textContent = 'Flip mode';
+      }
+      showingAnswer = false;
+      showCard();
+    }
+
+    function setOrder(newOrder) {
+      orderMode = newOrder;
+      rebuildOrder();
+      toggleOrderBtn.textContent = (orderMode === 'random') ? 'Random' : 'Original';
+      showCard();
+    }
+
+    function setFront(newFront) {
+      front = newFront;
+      frontToggleBtn.textContent = (front === 'common') ? 'Common' : 'Latin';
+      showingAnswer = false;
+      showCard();
+    }
+
+    function openSetEditor(setKey) {
+      const editorEl = document.getElementById('set-editor');
+      if (!editorEl) return;
+      const setCards = allSets[setKey];
+      if (!setCards) return;
+
+      editorEl.style.display = 'block';
+      editorEl.innerHTML = '';
+
+      const header = document.createElement('div');
+      header.innerHTML = `<h3>Edit set ${setKey}</h3>
+        <button id="close-set-editor-btn">Back to stats</button>
+        <p>Total cards: ${setCards.length}</p>`;
+      editorEl.appendChild(header);
+
+      const list = document.createElement('div');
+      list.className = 'set-editor-list';
+      setCards.forEach((card, index) => {
+        const k = cardKey(card);
+        const currentQ = card.q;
+        const currentA = card.a;
+        const currentNote = notesMap.get(k) || '';
+        const currentImg = card.img || '';
+
+        const row = document.createElement('div');
+        row.className = 'set-editor-row';
+        row.dataset.cardKey = k;
+        row.innerHTML = `
+          <div class="set-editor-card-index">${index + 1}</div>
+          <label>Q
+            <input type="text" class="edit-q" value="${currentQ.replace(/"/g, '&quot;')}">
+          </label>
+          <label>A
+            <input type="text" class="edit-a" value="${currentA.replace(/"/g, '&quot;')}">
+          </label>
+          <label>Note
+            <input type="text" class="edit-note" value="${currentNote.replace(/"/g, '&quot;')}">
+          </label>
+          <label>Image URL
+            <input type="text" class="edit-img" placeholder="https://" value="${currentImg.replace(/"/g, '&quot;')}">
+          </label>
+        `;
+        list.appendChild(row);
+      });
+      editorEl.appendChild(list);
+
+      const saveBtn = document.createElement('button');
+      saveBtn.textContent = 'Save changes';
+      saveBtn.onclick = () => saveSetEditorChanges(setKey);
+      editorEl.appendChild(saveBtn);
+
+      const closeBtn = document.getElementById('close-set-editor-btn');
+      closeBtn.onclick = closeSetEditor;
+    }
+
+    function saveSetEditorChanges(setKey) {
+      const editorEl = document.getElementById('set-editor');
+      if (!editorEl) return;
+
+      const rows = editorEl.querySelectorAll('.set-editor-row');
+      const updatedCards = [];
+      const oldCards = allSets[setKey];
+
+      rows.forEach((row, i) => {
+        const qInput = row.querySelector('.edit-q');
+        const aInput = row.querySelector('.edit-a');
+        const noteInput = row.querySelector('.edit-note');
+        const imgInput = row.querySelector('.edit-img');
+
+        const newQ = qInput.value.trim();
+        const newA = aInput.value.trim();
+        const newNote = noteInput.value.trim();
+        const newImg = imgInput.value.trim();
+
+        const oldCard = oldCards[i];
+        const newCard = Object.assign({}, oldCard, { q: newQ, a: newA });
+        if (newImg) newCard.img = newImg; else delete newCard.img;
+
+        updatedCards.push(newCard);
+        const k = cardKey(newCard);
+        if (newNote) notesMap.set(k, newNote); else notesMap.delete(k);
+      });
+
+      allSets[setKey] = updatedCards;
+      rebuildActiveCards();
+      saveState();
+      buildStatsSets();
+      openSetEditor(setKey);
+    }
+
+    function closeSetEditor() {
+      const editorEl = document.getElementById('set-editor');
+      if (!editorEl) return;
+      editorEl.style.display = 'none';
+      buildStatsSets();
+    }
+
+    function buildStatsSets() {
+      statsSetsEl.innerHTML = '';
+      Object.keys(allSets).forEach(key => {
+        const setCards = allSets[key];
+        const total = setCards.length;
+        let seen = 0;
+        let review = 0;
+        for (const c of setCards) {
+          const k = cardKey(c);
+          if (seenGlobal.get(k)) seen++;
+          if (reviewMapGlobal.get(k)) review++;
+        }
+        const notSeen = total - seen;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${key}</td>
+          <td class="num-seen">${seen}</td>
+          <td class="num-review">${review}</td>
+          <td class="num-unseen">${notSeen}</td>
+        `;
+        tr.onclick = () => openSetEditor(key);
+
+        const delTd = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'X';
+        delBtn.className = 'delete-set-btn';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (confirm(`Delete set ${key}?`)) {
+            deleteSet(key);
+            buildStatsSets();
+          }
+        };
+        delTd.appendChild(delBtn);
+        tr.appendChild(delTd);
+
+        statsSetsEl.appendChild(tr);
+      });
+    }
+
+    // ---------------- EVENTS ----------------
+    flipBtn.onclick = () => {
+      showingAnswer = !showingAnswer;
+      showCard();
+    };
+    nextBtn.onclick = () => step(1);
+    prevBtn.onclick = () => step(-1);
+
+    function checkAnswer() {
+      if (!cards.length) return;
+      const i = currentIndex();
+      const userRaw = answerInput.value;
+      const card = cards[i];
+      const correctRaw = (front === 'common') ? card.a : card.q;
+      const user = normalize(userRaw);
+      const correct = normalize(correctRaw);
+
+      if (!user) {
+        typingStatusEl.textContent = 'Type an answer first.';
+        typingStatusEl.className = '';
+        feedbackEl.textContent = '';
+        lastCheckWasCorrect = false;
+        return;
+      }
+      if (user === correct) {
+        feedbackEl.textContent = 'Correct!';
+        typingStatusEl.textContent = 'Correct';
+        typingStatusEl.className = 'correct';
+        lastCheckWasCorrect = true;
+      } else {
+        typingStatusEl.textContent = 'Incorrect';
+        typingStatusEl.className = 'incorrect';
+        lastCheckWasCorrect = false;
+        card.review = true;
+        reviewMapGlobal.set(cardKey(card), true);
+        saveState();
+        computeReviewCounts();
+        rebuildSetsPanel();
+        applyReviewMapToCards();
+        reviewFlagEl.textContent = 'Needs review';
+        updateFlagMarker(card);
+
+        const maxLen = Math.max(correctRaw.length, userRaw.length);
+        let html = 'Correct:\n' + correctRaw + '\n\nYours:\n';
+        for (let k = 0; k < maxLen; k++) {
+          html += userRaw[k] || '';
+        }
+        feedbackEl.textContent = html;
+      }
+    }
+
+    checkBtn.onclick = checkAnswer;
+    nextTypingBtn.onclick = () => {
+      step(1);
+      lastCheckWasCorrect = false;
+    };
+    prevTypingBtn.onclick = () => {
+      step(-1);
+      lastCheckWasCorrect = false;
+    };
+
+    toggleReviewBtn.onclick = () => {
+      if (!cards.length) return;
+      const i = currentIndex();
+      const card = cards[i];
+      const key = cardKey(card);
+      card.review = !card.review;
+      reviewMapGlobal.set(key, card.review);
+      saveState();
+      computeReviewCounts();
+      rebuildSetsPanel();
+      rebuildOrder();
+      showCard();
+    };
+
+    onlyReviewCheckbox.onchange = () => {
+      rebuildOrder();
+      showCard();
+    };
+
+    toggleModeBtn.onclick = () => {
+      setModeLocal(mode === 'flip' ? 'typing' : 'flip');
+    };
+
+    toggleOrderBtn.onclick = () => {
+      setOrder(orderMode === 'original' ? 'random' : 'original');
+    };
+
+    frontToggleBtn.onclick = () => {
+      setFront(front === 'common' ? 'latin' : 'common');
+    };
+
+    setsButton.onclick = (e) => {
+      e.stopPropagation();
+      const visible = setsPanel.style.display === 'block';
+      setsPanel.style.display = visible ? 'none' : 'block';
+    };
+    document.addEventListener('click', (e) => {
+      if (!setsPanel.contains(e.target) && e.target !== setsButton && e.target !== settingsToggle && !settingsPanel.contains(e.target)) {
+        setsPanel.style.display = 'none';
+      }
+    });
+
+    createSetsBtn.onclick = () => {
+      cardView.style.display = 'none';
+      statsView.style.display = 'none';
+      createView.style.display = 'block';
+      createFeedback.textContent = '';
+    };
+    backToCardsBtn.onclick = () => {
+      createView.style.display = 'none';
+      statsView.style.display = 'none';
+      cardView.style.display = 'block';
+      showCard();
+    };
+
+    saveSetBtn.onclick = () => {
+      const name = newSetNameInput.value.trim();
+      const text = newSetTextArea.value.trim();
+      if (!name) {
+        createFeedback.textContent = 'Please enter a set name.';
+        return;
+      }
+      if (!text) {
+        createFeedback.textContent = 'Please enter at least one card line.';
+        return;
+      }
+      const key = name.replace(/\s+/g, '_').toLowerCase();
+      const lines = text.split('\n');
+      const newCards = [];
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const parts = trimmed.split(' - ');
+        if (parts.length !== 2) continue;
+        const q = parts[0].trim();
+        const a = parts[1].trim();
+        newCards.push({ q, a, review: false });
+      }
+      if (!newCards.length) {
+        createFeedback.textContent = 'No valid cards found. Use "Common - Latin".';
+        return;
+      }
+      allSets[key] = newCards;
+      setSelected[key] = true;
+      saveState();
+      rebuildSetsPanel();
+      rebuildActiveCards();
+      createFeedback.textContent = 'Set saved. Enable it from the Sets menu.';
+      newSetNameInput.value = '';
+      newSetTextArea.value = '';
+    };
+
+    statsBtnEl.onclick = () => {
+      cardView.style.display = 'none';
+      createView.style.display = 'none';
+      buildStatsSets();
+      statsView.style.display = 'block';
+    };
+    backFromStatsBtn.onclick = () => {
+      statsView.style.display = 'none';
+      cardView.style.display = 'block';
+      showCard();
+    };
+
+    resetBtnEl.onclick = () => {
+      if (confirm('Reset all stats?')) resetState();
+    };
+
+    notesBtn.onclick = () => {
+      notesVisible = !notesVisible;
+      const settings = currentSettings();
+      if (settings.showNotes) {
+        notesPanel.style.display = notesVisible ? 'block' : 'none';
+      } else {
+        notesPanel.style.display = 'none';
+      }
+    };
+    notesText.addEventListener('input', saveCurrentCardNotes);
+    notesText.addEventListener('blur', saveCurrentCardNotes);
+
+    document.addEventListener('keydown', (event) => {
+      const key = event.key;
+      const active = document.activeElement;
+      const inInput = active === answerInput || active === newSetNameInput ||
+                      active === newSetTextArea || active === notesText;
+
+      if (cardView.style.display === 'none') return;
+
+      if (key === 'ArrowRight') {
+        event.preventDefault();
+        if (mode === 'flip') nextBtn.click(); else nextTypingBtn.click();
+      } else if (key === 'ArrowLeft') {
+        event.preventDefault();
+        if (mode === 'flip') prevBtn.click(); else prevTypingBtn.click();
+      } else if (key === 'ArrowUp') {
+        if (mode === 'flip') {
+          event.preventDefault();
+          flipBtn.click();
+        }
+      } else if (key === 'Enter') {
+        if (mode === 'typing' && active === answerInput) {
+          event.preventDefault();
+          if (!lastCheckWasCorrect) {
+            checkBtn.click();
+          } else {
+            nextTypingBtn.click();
+          }
+        }
+      } else if (!inInput && key === 'r') {
+        event.preventDefault();
+        toggleReviewBtn.click();
+      }
+    });
+
+    // ---------------- INIT ----------------
+    loadState();
+    loadSettings();
+    rebuildSetsPanel();
+    rebuildActiveCards();
+    setModeLocal('flip');
+    setFront('common');
+  </script>
+</body>
+</html>

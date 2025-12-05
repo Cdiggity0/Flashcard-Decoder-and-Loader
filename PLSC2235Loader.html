@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PLSC 2235 Plant App (Loader)</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 16px;
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.4;
+      font-size: 14px;
+    }
+    h1 {
+      margin: 0 0 0.25rem 0;
+      font-size: 1.4rem;
+      font-weight: 650;
+    }
+    p {
+      margin: 0 0 0.75rem 0;
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+    #loader {
+      margin: 8px 0 12px;
+      font-size: 0.8rem;
+      color: #374151;
+    }
+    input[type="file"] {
+      font-size: 0.8rem;
+      margin: 4px 0 8px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .tabs {
+      display: inline-flex;
+      border-radius: 999px;
+      background: #f3f4f6;
+      padding: 2px;
+      margin-bottom: 6px;
+    }
+    .tab-button {
+      padding: 6px 14px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      font-size: 0.85rem;
+      border-radius: 999px;
+      color: #6b7280;
+    }
+    .tab-button.active {
+      background: #ffffff;
+      color: #111827;
+      box-shadow: 0 0 0 1px #d1d5db;
+      font-weight: 600;
+    }
+    .flash-launch {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: #374151;
+    }
+    .flash-launch button {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #2563eb;
+      background: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .flash-launch button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .flash-launch small {
+      font-size: 0.75rem;
+      color: #6b7280;
+      max-width: 280px;
+      text-align: right;
+    }
+    .tab-content {
+      display: none;
+      margin-top: 8px;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .sub-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .sub-tab-button {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 0.75rem;
+      color: #6b7280;
+      white-space: nowrap;
+    }
+    .sub-tab-button.active {
+      border-color: #2563eb;
+      color: #2563eb;
+      font-weight: 600;
+    }
+    .sub-panel {
+      display: none;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 8px;
+      margin-top: 4px;
+    }
+    .sub-panel.active {
+      display: block;
+    }
+    .sub-panel h3 {
+      margin: 0 0 4px 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    ul {
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+    }
+    li {
+      padding: 4px 2px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    li:last-child {
+      border-bottom: none;
+    }
+    .plant-link {
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .plant-line-sci {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #111827;
+    }
+    .plant-line-sci em {
+      font-style: italic;
+    }
+    .plant-line-common {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+    #filterInfo {
+      margin: 4px 0 4px;
+      font-size: 0.8rem;
+      color: #374151;
+      display: none;
+    }
+    #clearFilterBtn {
+      margin-left: 6px;
+      font-size: 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      padding: 1px 6px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    #emptyMessage {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 6px;
+    }
+    #detailView {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 14px;
+      display: none;
+      background: #f9fafb;
+    }
+    .detail-layout {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .detail-text {
+      flex: 1 1 60%;
+      min-width: 0;
+    }
+    .detail-images {
+      flex: 1 1 40%;
+      max-width: 260px;
+    }
+    .detail-images img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      margin-bottom: 6px;
+      object-fit: cover;
+    }
+    .detail-images a {
+      display: block;
+      font-size: 0.75rem;
+      color: #2563eb;
+      text-decoration: none;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    .detail-images a:hover {
+      text-decoration: underline;
+    }
+    .back-link {
+      margin-bottom: 8px;
+      display: inline-block;
+      cursor: pointer;
+      color: #2563eb;
+      font-size: 0.8rem;
+      text-decoration: none;
+    }
+    #detailSci {
+      margin: 0 0 3px 0;
+      font-size: 1.25rem;
+      font-weight: 550;
+      font-style: italic;
+      color: #111827;
+    }
+    #detailCommon {
+      margin: 0 0 6px 0;
+      font-size: 0.95rem;
+      color: #111827;
+    }
+    #detailMeta p {
+      margin: 2px 0;
+      font-size: 0.8rem;
+      color: #374151;
+    }
+    #detailLab {
+      color: #6b7280;
+    }
+    .detail-chip {
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+    .detail-chip:hover {
+      color: #2563eb;
+    }
+    .detail-google-link {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #2563eb;
+    }
+    .detail-google-link a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .detail-google-link a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <h1>PLSC 2235 Plant App</h1>
+  <p>Upload your complete CSV (with Pictures column). Browse plants here, or open flashcards in a separate tab (one set per lab).</p>
+
+  <div id="loader">
+    <label for="fileInput">
+      Upload CSV (Lab Number, Family, Botanical Name, Common Name, Aroma, Flowers, Leaves, Bark, Fruit, Buds, Fall Color, Use, Nativity, Invasive, Drawbacks, Pictures)
+    </label><br>
+    <input type="file" id="fileInput" accept=".csv,text/csv" />
+    <div id="loadStatus"></div>
+  </div>
+
+  <div class="top-bar">
+    <div class="tabs">
+      <button class="tab-button active" data-tab="families">Families</button>
+      <button class="tab-button" data-tab="labs">Labs</button>
+    </div>
+    <div class="flash-launch">
+      <button id="openFlashcardsBtn" disabled>Open Flashcards</button>
+      <small>Auto-builds one set per lab (front: common + image, back: Latin + details). Make sure this file sits next to FlashcardsFromCSV.html.</small>
+    </div>
+  </div>
+
+  <div id="filterInfo">
+    Filter: <span id="filterLabel"></span>
+    <button id="clearFilterBtn">Clear</button>
+  </div>
+
+  <div id="families" class="tab-content active">
+    <h2 style="font-size:0.95rem; margin:4px 0 6px; font-weight:600;">Families</h2>
+    <div class="sub-tabs" id="familyTabs"></div>
+    <div id="familyPanels"></div>
+  </div>
+
+  <div id="labs" class="tab-content">
+    <h2 style="font-size:0.95rem; margin:4px 0 6px; font-weight:600;">Labs</h2>
+    <div class="sub-tabs" id="labTabs"></div>
+    <div id="labPanels"></div>
+  </div>
+
+  <div id="emptyMessage">No data loaded yet. Upload a CSV above to begin.</div>
+
+  <div id="detailView">
+    <a href="javascript:void(0)" class="back-link" id="backLink">← Back to folders</a>
+    <div class="detail-layout">
+      <div class="detail-text">
+        <h2 id="detailSci"></h2>
+        <p id="detailCommon"></p>
+        <div id="detailMeta">
+          <p id="detailFamily"></p>
+          <p id="detailLab"></p>
+          <p id="detailAroma"></p>
+          <p id="detailFlowers"></p>
+          <p id="detailLeaves"></p>
+          <p id="detailBark"></p>
+          <p id="detailFruit"></p>
+          <p id="detailBuds"></p>
+          <p id="detailFallColor"></p>
+          <p id="detailUse"></p>
+          <p id="detailNativity"></p>
+          <p id="detailInvasive"></p>
+          <p id="detailDrawbacks"></p>
+          <p id="detailGoogleLink" class="detail-google-link"></p>
+        </div>
+      </div>
+      <div class="detail-images" id="detailImages"></div>
+    </div>
+  </div>
+
+  <script>
+    // Data model:
+    // [id, lab, family, botanical, common,
+    //  aroma, flowers, leaves, bark, fruit, buds,
+    //  fallColor, use, nativity, invasive, drawbacks, pictures]
+    let plants = [];
+    const plantById = {};
+    let familyNames = [];
+    const familyData = {};
+    const labData = {};
+
+    let activeFilter = null;
+
+    const filterInfo = document.getElementById('filterInfo');
+    const filterLabel = document.getElementById('filterLabel');
+    const clearFilterBtn = document.getElementById('clearFilterBtn');
+
+    const fileInput = document.getElementById('fileInput');
+    const loadStatus = document.getElementById('loadStatus');
+    const emptyMessage = document.getElementById('emptyMessage');
+    const openFlashcardsBtn = document.getElementById('openFlashcardsBtn');
+
+    // Main tabs
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+    function switchMainTab(target) {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      tabContents.forEach(c => c.classList.remove('active'));
+      document.querySelector('.tab-button[data-tab="' + target + '"]').classList.add('active');
+      document.getElementById(target).classList.add('active');
+    }
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchMainTab(btn.getAttribute('data-tab'));
+      });
+    });
+
+    // Families UI
+    const familyTabsContainer = document.getElementById('familyTabs');
+    const familyPanelsContainer = document.getElementById('familyPanels');
+
+    function createFamilyUI() {
+      familyTabsContainer.innerHTML = '';
+      familyPanelsContainer.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.className = 'sub-tab-button active';
+      allBtn.textContent = 'All Families';
+      allBtn.setAttribute('data-family', '__ALL__');
+      familyTabsContainer.appendChild(allBtn);
+
+      const allPanel = document.createElement('div');
+      allPanel.className = 'sub-panel active';
+      allPanel.id = 'family-panel-__ALL__';
+      allPanel.innerHTML = `
+        <h3>All Families</h3>
+        <ul class="family-list" data-family="__ALL__"></ul>
+      `;
+      familyPanelsContainer.appendChild(allPanel);
+
+      familyNames.forEach((name) => {
+        const btn = document.createElement('button');
+        btn.className = 'sub-tab-button';
+        btn.textContent = name;
+        btn.setAttribute('data-family', name);
+        familyTabsContainer.appendChild(btn);
+
+        const panel = document.createElement('div');
+        panel.className = 'sub-panel';
+        panel.id = 'family-panel-' + encodeURIComponent(name);
+        panel.innerHTML = `
+          <h3>${name}</h3>
+          <ul class="family-list" data-family="${name}"></ul>
+        `;
+        familyPanelsContainer.appendChild(panel);
+      });
+
+      renderFamily('__ALL__');
+      familyNames.forEach(renderFamily);
+    }
+
+    function setActiveFamily(name) {
+      document.querySelectorAll('#familyTabs .sub-tab-button').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-family') === name);
+      });
+      document.querySelectorAll('#familyPanels .sub-panel').forEach(panel => {
+        const key = panel.id.replace('family-panel-', '');
+        panel.classList.toggle(
+          'active',
+          (name === '__ALL__' && key === '__ALL__') ||
+          (name !== '__ALL__' && key === encodeURIComponent(name))
+        );
+      });
+    }
+
+    familyTabsContainer.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('sub-tab-button')) return;
+      const name = e.target.getAttribute('data-family');
+      setActiveFamily(name);
+    });
+
+    function renderFamily(name) {
+      const list = familyPanelsContainer.querySelector(
+        '.family-list[data-family="' + CSS.escape(name) + '"]'
+      );
+      if (!list) return;
+
+      let ids;
+      if (name === '__ALL__') {
+        ids = plants.map(p => p[0]).filter(id => plantMatchesFilter(plantById[id]));
+      } else {
+        ids = (familyData[name] || []).filter(id => plantMatchesFilter(plantById[id]));
+      }
+
+      ids.sort((a, b) => plantById[a][3].localeCompare(plantById[b][3]));
+
+      list.innerHTML = '';
+      ids.forEach(id => {
+        const p = plantById[id];
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <a class="plant-link" data-plant-id="${id}">
+            <div class="plant-line-sci"><em>${p[3]}</em></div>
+            <div class="plant-line-common">${p[4]}</div>
+          </a>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    // Labs UI
+    const labTabsContainer = document.getElementById('labTabs');
+    const labPanelsContainer = document.getElementById('labPanels');
+
+    function createLabUI() {
+      labTabsContainer.innerHTML = '';
+      labPanelsContainer.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.className = 'sub-tab-button active';
+      allBtn.textContent = 'All Labs';
+      allBtn.setAttribute('data-lab', '__ALL__');
+      labTabsContainer.appendChild(allBtn);
+
+      const allPanel = document.createElement('div');
+      allPanel.className = 'sub-panel active';
+      allPanel.id = 'lab-panel-__ALL__';
+      allPanel.innerHTML = `
+        <h3>All Labs</h3>
+        <ul class="lab-list" data-lab="__ALL__"></ul>
+      `;
+      labPanelsContainer.appendChild(allPanel);
+
+      const labNumbers = Object.keys(labData).map(Number).sort((a,b)=>a-b);
+      labNumbers.forEach(i => {
+        const btn = document.createElement('button');
+        btn.className = 'sub-tab-button';
+        btn.textContent = 'Lab ' + i;
+        btn.setAttribute('data-lab', i);
+        labTabsContainer.appendChild(btn);
+
+        const panel = document.createElement('div');
+        panel.className = 'sub-panel';
+        panel.id = 'lab-panel-' + i;
+        panel.innerHTML = `
+          <h3>Lab ${i}</h3>
+          <ul class="lab-list" data-lab="${i}"></ul>
+        `;
+        labPanelsContainer.appendChild(panel);
+      });
+
+      renderLab('__ALL__');
+      labNumbers.forEach(renderLab);
+    }
+
+    function setActiveLab(labNumber) {
+      document.querySelectorAll('#labTabs .sub-tab-button').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-lab') === String(labNumber));
+      });
+      document.querySelectorAll('#labPanels .sub-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'lab-panel-' + labNumber);
+      });
+    }
+
+    labTabsContainer.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('sub-tab-button')) return;
+      const lab = e.target.getAttribute('data-lab');
+      setActiveLab(lab);
+    });
+
+    function renderLab(labNumber) {
+      const list = labPanelsContainer.querySelector('.lab-list[data-lab="' + labNumber + '"]');
+      if (!list) return;
+
+      let ids;
+      if (labNumber === '__ALL__') {
+        ids = plants.map(p => p[0]).filter(id => plantMatchesFilter(plantById[id]));
+      } else {
+        ids = (labData[labNumber] || []).filter(id => plantMatchesFilter(plantById[id]));
+      }
+
+      ids.sort((a, b) => plantById[a][3].localeCompare(plantById[b][3]));
+
+      list.innerHTML = '';
+      ids.forEach(id => {
+        const p = plantById[id];
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <a class="plant-link" data-plant-id="${id}">
+            <div class="plant-line-sci"><em>${p[3]}</em></div>
+            <div class="plant-line-common">${p[4]}</div>
+          </a>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    // Detail view
+    const detailView   = document.getElementById('detailView');
+    const backLink     = document.getElementById('backLink');
+    const detailSci    = document.getElementById('detailSci');
+    const detailCommon = document.getElementById('detailCommon');
+    const detailFamily = document.getElementById('detailFamily');
+    const detailLab    = document.getElementById('detailLab');
+    const detailAroma  = document.getElementById('detailAroma');
+    const detailFlowers= document.getElementById('detailFlowers');
+    const detailLeaves = document.getElementById('detailLeaves');
+    const detailBark   = document.getElementById('detailBark');
+    const detailFruit  = document.getElementById('detailFruit');
+    const detailBuds   = document.getElementById('detailBuds');
+    const detailFallColor = document.getElementById('detailFallColor');
+    const detailUse    = document.getElementById('detailUse');
+    const detailNativity = document.getElementById('detailNativity');
+    const detailInvasive = document.getElementById('detailInvasive');
+    const detailDrawbacks = document.getElementById('detailDrawbacks');
+    const detailGoogleLink = document.getElementById('detailGoogleLink');
+    const detailImages = document.getElementById('detailImages');
+
+    function hideDetail() {
+      detailView.style.display = 'none';
+    }
+    backLink.addEventListener('click', hideDetail);
+
+    function setFilter(type, value, labelText, targetTab) {
+      activeFilter = { type, value };
+      filterLabel.textContent = labelText;
+      filterInfo.style.display = 'inline-block';
+
+      switchMainTab(targetTab);
+
+      renderFamily('__ALL__');
+      familyNames.forEach(renderFamily);
+      renderLab('__ALL__');
+      Object.keys(labData).forEach(renderLab);
+
+      if (type === 'family') {
+        setActiveFamily(value);
+      } else if (type === 'lab') {
+        setActiveLab(value);
+      } else {
+        setActiveLab('__ALL__');
+      }
+      hideDetail();
+    }
+
+    function plantMatchesFilter(p) {
+      if (!activeFilter) return true;
+      const [
+        id, lab, family, botanical, common,
+        aroma, flowers, leaves, bark, fruit, buds,
+        fallColor, use, nativity, invasive, drawbacks, pictures
+      ] = p;
+
+      switch (activeFilter.type) {
+        case 'family':   return family === activeFilter.value;
+        case 'lab':      return String(lab) === String(activeFilter.value);
+        case 'nativity': return nativity === activeFilter.value;
+        case 'invasive': return invasive === activeFilter.value;
+        case 'aroma':    return aroma === activeFilter.value;
+        case 'leaves':   return leaves === activeFilter.value;
+        case 'bark':     return bark === activeFilter.value;
+        case 'use':      return use === activeFilter.value;
+        default:         return true;
+      }
+    }
+
+    clearFilterBtn.addEventListener('click', () => {
+      activeFilter = null;
+      filterInfo.style.display = 'none';
+      renderFamily('__ALL__');
+      familyNames.forEach(renderFamily);
+      renderLab('__ALL__');
+      Object.keys(labData).forEach(renderLab);
+    });
+
+    function showDetail(id) {
+      const p = plantById[id];
+      if (!p) return;
+
+      const [
+        pid, lab, family, botanical, common,
+        aroma, flowers, leaves, bark, fruit, buds,
+        fallColor, use, nativity, invasive, drawbacks, pictures
+      ] = p;
+
+      detailSci.innerHTML = '<em>' + botanical + '</em>';
+      detailCommon.textContent = common || "";
+
+      detailFamily.innerHTML = family
+        ? 'Family: <span class="detail-chip" data-filter-type="family">' + family + '</span>'
+        : "";
+
+      detailLab.innerHTML = lab
+        ? 'Lab: <span class="detail-chip" data-filter-type="lab">' + lab + '</span>'
+        : "";
+
+      detailAroma.innerHTML = aroma
+        ? 'Aroma: <span class="detail-chip" data-filter-type="aroma">' + aroma + '</span>'
+        : "";
+      detailFlowers.innerHTML = flowers ? 'Flowers: ' + flowers : "";
+      detailLeaves.innerHTML = leaves
+        ? 'Leaves: <span class="detail-chip" data-filter-type="leaves">' + leaves + '</span>'
+        : "";
+      detailBark.innerHTML = bark
+        ? 'Bark: <span class="detail-chip" data-filter-type="bark">' + bark + '</span>'
+        : "";
+      detailFruit.innerHTML = fruit ? 'Fruit: ' + fruit : "";
+      detailBuds.innerHTML = buds ? 'Buds: ' + buds : "";
+      detailFallColor.innerHTML = fallColor ? 'Fall color: ' + fallColor : "";
+      detailUse.innerHTML = use
+        ? 'Use: <span class="detail-chip" data-filter-type="use">' + use + '</span>'
+        : "";
+      detailNativity.innerHTML = nativity
+        ? 'Nativity: <span class="detail-chip" data-filter-type="nativity">' + nativity + '</span>'
+        : "";
+      detailInvasive.innerHTML = invasive
+        ? 'Invasive: <span class="detail-chip" data-filter-type="invasive">' + invasive + '</span>'
+        : "";
+      detailDrawbacks.innerHTML = drawbacks ? 'Drawbacks: ' + drawbacks : "";
+
+      const encodedName = encodeURIComponent(botanical || '');
+      if (encodedName) {
+        const url = 'https://www.google.com/search?tbm=isch&q=' + encodedName;
+        detailGoogleLink.innerHTML =
+          'More pictures: <a href="' + url +
+          '" target="_blank" rel="noopener noreferrer">Search Google Images</a>';
+      } else {
+        detailGoogleLink.innerHTML = '';
+      }
+
+      detailImages.innerHTML = '';
+      if (pictures && pictures.trim()) {
+        const urls = pictures.split(/[;,]/).map(u => u.trim()).filter(Boolean);
+        urls.forEach((url, index) => {
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = botanical + ' - image ' + (index + 1);
+          detailImages.appendChild(img);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Open image ' + (index + 1) + ' in new tab';
+          detailImages.appendChild(link);
+        });
+      }
+
+      detailView.querySelectorAll('.detail-chip').forEach(el => {
+        el.onclick = null;
+        el.addEventListener('click', () => {
+          const type = el.getAttribute('data-filter-type');
+          const value = el.textContent;
+          if (type === 'family') {
+            setFilter('family', value, 'Family = ' + value, 'families');
+          } else if (type === 'lab') {
+            setFilter('lab', value, 'Lab = ' + value, 'labs');
+          } else if (type === 'nativity') {
+            setFilter('nativity', value, 'Nativity = ' + value, 'labs');
+          } else if (type === 'invasive') {
+            setFilter('invasive', value, 'Invasive = ' + value, 'labs');
+          } else if (type === 'use') {
+            setFilter('use', value, 'Use = ' + value, 'labs');
+          } else if (type === 'aroma') {
+            setFilter('aroma', value, 'Aroma = ' + value, 'labs');
+          } else if (type === 'leaves') {
+            setFilter('leaves', value, 'Leaves = ' + value, 'labs');
+          } else if (type === 'bark') {
+            setFilter('bark', value, 'Bark = ' + value, 'labs');
+          }
+        });
+      });
+
+      detailView.style.display = 'block';
+      detailView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.body.addEventListener('click', (e) => {
+      const link = e.target.closest('.plant-link');
+      if (!link) return;
+      const id = Number(link.getAttribute('data-plant-id'));
+      showDetail(id);
+    });
+
+    // Build sets per lab and open flashcard page
+    openFlashcardsBtn.addEventListener('click', () => {
+      if (!plants.length) return;
+
+      const setsByLab = {};
+      plants.forEach(p => {
+        const [
+          id, lab, family, botanical, common,
+          aroma, flowers, leaves, bark, fruit, buds,
+          fallColor, use, nativity, invasive, drawbacks, pictures
+        ] = p;
+
+        if (!lab) return;
+        const labKey = 'Lab ' + lab;
+        if (!setsByLab[labKey]) setsByLab[labKey] = [];
+
+        let img = '';
+        if (pictures && pictures.trim()) {
+          const urls = pictures.split(/[;,]/).map(u => u.trim()).filter(Boolean);
+          if (urls.length) img = urls[0];
+        }
+
+        const review = false; // all start as not needing review
+
+        setsByLab[labKey].push({
+          q: common || '(no common name)',
+          a: botanical || '',
+          img: img || '',
+          review,
+          family,
+          lab,
+          nativity,
+          invasive,
+          aroma,
+          leaves,
+          bark,
+          flowers,
+          fruit,
+          buds,
+          fallColor,
+          use,
+          drawbacks
+        });
+      });
+
+      const payload = { sets: setsByLab };
+      const json = JSON.stringify(payload);
+      const encoded = encodeURIComponent(json);
+      const url = 'FlashcardsFromCSV.html?cards=' + encoded;
+      window.open(url, '_blank');
+    });
+
+    // CSV parser
+    function parseCSV(text) {
+      const rows = [];
+      let cur = '';
+      let inQuotes = false;
+      let row = [];
+
+      function endCell() {
+        row.push(cur.replace(/^"|"$/g, '').replace(/""/g, '"'));
+        cur = '';
+      }
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"' && text[i+1] === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            endCell();
+          } else if (ch === '\n') {
+            endCell();
+            if (row.some(v => v.trim() !== '')) rows.push(row);
+            row = [];
+          } else if (ch === '\r') {
+            // ignore
+          } else {
+            cur += ch;
+          }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        endCell();
+        if (row.some(v => v.trim() !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        let text = e.target.result;
+
+        if (text.charCodeAt(0) === 0xFEFF) {
+          text = text.slice(1);
+        }
+
+        const rows = parseCSV(text);
+        if (!rows.length) {
+          loadStatus.textContent = "No rows found in CSV.";
+          return;
+        }
+
+        const rawHeader = rows[0];
+        const header = rawHeader.map(h => (h || "").trim());
+        const headerNorm = header.map(h => h.toLowerCase());
+
+        function idx() {
+          const candidates = Array.from(arguments);
+          for (const name of candidates) {
+            const target = name.toLowerCase();
+            const i = headerNorm.indexOf(target);
+            if (i !== -1) return i;
+          }
+          return -1;
+        }
+
+        const iLab       = idx("lab number", "labnumber", "lab");
+        const iFamily    = idx("family");
+        const iBotanical = idx("botanical name", "botanical");
+        const iCommon    = idx("common name", "common");
+        const iAroma     = idx("aroma");
+        const iFlowers   = idx("flowers");
+        const iLeaves    = idx("leaves");
+        const iBark      = idx("bark");
+        const iFruit     = idx("fruit");
+        const iBuds      = idx("buds");
+        const iFallColor = idx("fall color", "fallcolour", "fallcolor");
+        const iUse       = idx("use", "uses");
+        const iNativity  = idx("nativity");
+        const iInvasive  = idx("invasive");
+        const iDrawbacks = idx("drawbacks", "drawback");
+        const iPictures  = idx("pictures", "picture", "image", "images");
+
+        if ([iLab,iFamily,iBotanical,iCommon,iAroma,iFlowers,iLeaves,iBark,iFruit,
+             iBuds,iFallColor,iUse,iNativity,iInvasive,iDrawbacks].includes(-1)) {
+          loadStatus.textContent = "CSV header does not contain all required columns. Found: " + header.join(", ");
+          return;
+        }
+
+        plants = [];
+        Object.keys(plantById).forEach(k => delete plantById[k]);
+        Object.keys(familyData).forEach(k => delete familyData[k]);
+        Object.keys(labData).forEach(k => delete labData[k]);
+        familyNames = [];
+        activeFilter = null;
+        filterInfo.style.display = 'none';
+
+        for (let r = 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row[iBotanical] || !row[iCommon]) continue;
+
+          const labRaw = (row[iLab] || '').trim();
+          const labStr = labRaw.replace(/lab/gi,'').trim();
+          const lab = Number(labStr) || labStr || '';
+          const family = (row[iFamily] || '').trim();
+          const botanical = (row[iBotanical] || '').trim();
+          const common = (row[iCommon] || '').trim();
+          const aroma = (row[iAroma] || '').trim();
+          const flowers = (row[iFlowers] || '').trim();
+          const leaves = (row[iLeaves] || '').trim();
+          const bark = (row[iBark] || '').trim();
+          const fruit = (row[iFruit] || '').trim();
+          const buds = (row[iBuds] || '').trim();
+          const fallColor = (row[iFallColor] || '').trim();
+          const use = (row[iUse] || '').trim();
+          const nativity = (row[iNativity] || '').trim();
+          const invasive = (row[iInvasive] || '').trim();
+          const drawbacks = (row[iDrawbacks] || '').trim();
+          const pictures = iPictures !== -1 ? (row[iPictures] || '').trim() : '';
+
+          const id = plants.length + 1;
+          const plant = [
+            id, lab, family, botanical, common,
+            aroma, flowers, leaves, bark, fruit, buds,
+            fallColor, use, nativity, invasive, drawbacks, pictures
+          ];
+          plants.push(plant);
+          plantById[id] = plant;
+
+          if (family && !familyNames.includes(family)) {
+            familyNames.push(family);
+          }
+          if (!familyData[family]) familyData[family] = [];
+          familyData[family].push(id);
+
+          if (!labData[lab]) labData[lab] = [];
+          labData[lab].push(id);
+        }
+
+        familyNames.sort((a,b)=>a.localeCompare(b));
+
+        createFamilyUI();
+        createLabUI();
+        emptyMessage.style.display = plants.length ? 'none' : 'block';
+        loadStatus.textContent = "Loaded " + plants.length + " plants.";
+
+        openFlashcardsBtn.disabled = !plants.length;
+      };
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>
